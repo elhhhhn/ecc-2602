@@ -1,1 +1,212 @@
+#ArticleController.java
 
+package com.example.firstproject.controller;
+
+import com.example.firstproject.dto.ArticleForm;
+import com.example.firstproject.entity.Article;
+import com.example.firstproject.repository.ArticleRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+
+import java.util.List;
+import java.util.Optional;
+
+@Slf4j
+@Controller
+public class ArticleController {
+    @Autowired
+    private ArticleRepository articleRepository;
+
+    @GetMapping("/articles/new")
+    public String newArticleForm(){
+        return "articles/new";
+    }
+
+    @PostMapping ("articles/create")
+    public String createArticle(ArticleForm form){
+        //System.out.println(form.toString());
+
+        log.info(form.toString());
+
+        Article article = form.toEntity();
+        log.info(article.toString());
+        //System.out.println(article.toString());
+
+        Article saved = articleRepository.save(article);
+        log.info(saved.toString());
+        //System.out.println(saved.toString());
+        return "";
+    }
+
+    @GetMapping("/articles/{id}")
+    public String show(@PathVariable Long id, Model model){
+        log.info("id = " + id);
+        Article articleEntity = articleRepository.findById(id).orElse(null);
+        //Optinal<Article> articleEntity = articleRepository.findById(id);
+
+        model.addAttribute("article", articleEntity);
+
+        return "articles/show";
+    }
+
+    @GetMapping("/articles")
+    public String index(Model model){
+        //처리1: List<Article> articleEntityList = (List<Article>)articleRepository.findAll();
+        //처리2: Iterable<Article> articleEntityList = articleRepository.findAll();
+        Iterable<Article> articleEntityList = articleRepository.findAll();
+        log.info("list = " + articleEntityList);
+        model.addAttribute("articlelist", articleEntityList);
+        return "articles/index";
+    }
+}
+
+
+
+
+
+## dto > ArticleForm.java
+package com.example.firstproject.dto;
+
+import com.example.firstproject.entity.Article;
+import lombok.AllArgsConstructor;
+import lombok.ToString;
+
+@AllArgsConstructor
+@ToString
+public class ArticleForm {
+    private String title;
+    private String content;
+
+    public Article toEntity() {
+        return new Article(null, title, content);
+    }
+}
+
+
+
+
+
+## entity > Article.java
+package com.example.firstproject.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
+
+@NoArgsConstructor
+@ToString
+@AllArgsConstructor
+@Entity
+public class Article {
+    @Id
+    @GeneratedValue
+    private Long id;
+    @Column
+    private String title;
+    @Column
+    private String content;
+
+}
+
+
+
+
+
+## repository > ArticleRepository.java
+package com.example.firstproject.repository;
+
+import com.example.firstproject.entity.Article;
+import org.springframework.data.repository.CrudRepository;
+
+import java.util.ArrayList;
+
+public interface ArticleRepository extends CrudRepository<Article, Long> {
+    @Override
+    ArrayList<Article> findAll();
+}
+
+
+
+
+
+## articles > index.mustache
+{{>layouts/header}}
+
+<table class="table">
+    <thead>
+    <tr>
+        <th scope="col">Id</th>
+        <th scope="col">Title</th>
+        <th scope="col">Content</th>
+    </tr>
+    </thead>
+    <tbody>
+    {{#articlelist}}
+        <tr>
+            <th scope>{{id}}</th>
+            <td>{{title}}</td>
+            <td>{{content}}</td>
+        </tr>
+    {{/articlelist}}
+    </tbody>
+</table>
+
+{{>layouts/footer}}
+
+
+
+
+
+## articles > show.mustache
+{{>layouts/header}}
+
+<table class="table">
+    <thead>
+    <tr>
+        <th scope="col">Id</th>
+        <th scope="col">Title</th>
+        <th scope="col">Content</th>
+    </tr>
+    </thead>
+    <tbody>
+    {{#article}}
+        <tr>
+            <th scope>{{id}}</th>
+            <td>{{title}}</td>
+            <td>{{content}}</td>
+        </tr>
+    {{/article}}
+    </tbody>
+</table>
+
+{{>layouts/footer}}
+
+
+
+
+
+## articles > new.mustache
+{{>layouts/header}}
+
+<form class = "container" action="/articles/create" method="post">
+    <div class="mb-3">
+        <label class="form-label">제목</label>
+        <input type="text" class="form-control" name="title">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">내용</label>
+        <textarea class="form-control" rows="3" name="content"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Submit</button>
+</form>
+
+{{>layouts/footer}}
